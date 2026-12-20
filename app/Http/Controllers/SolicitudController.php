@@ -2,20 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\EstadoCitas;
 use App\Http\Requests\CitaRequest;
-use App\Mail\CitaConfirmada;
 use App\Models\Citas;
 use App\Models\Servicio;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 
 class SolicitudController extends Controller
 {
+    /**
+     * Cita desde el formulario clásico de la portada.
+     * La creación y el correo viven en el modelo Citas para no
+     * duplicar la lógica con ReservaController.
+     */
     public function store(CitaRequest $request)
     {
         $servicioId = Servicio::desdeTexto($request->service)?->id;
@@ -27,50 +27,27 @@ class SolicitudController extends Controller
         }
 
         try {
-            $citas = DB::transaction(function () use ($request, $servicioId) {
-                $ocupado = Citas::whereFechaCita($request->fecha_cita)
-                    ->whereHoraCita($request->hora_cita)
-                    ->where('estado', '!=', EstadoCitas::Cancelado->value)
-                    ->lockForUpdate()
-                    ->exists();
-
-                if ($ocupado) {
-                    return null;
-                }
-
-                $citas = new Citas();
-                $citas->name_cliente = $request->name;
-                $citas->email_cliente = $request->email;
-                $citas->phone_cliente = $request->phone;
-                $citas->fecha_cita = $request->fecha_cita;
-                $citas->hora_cita = $request->hora_cita;
-                $citas->servicio_id = $servicioId;
-                // 'cancelacion' no está en $fillable: asignación directa.
-                $citas->cancelacion = Str::random(64);
-                $citas->save();
-
-                return $citas;
-            });
+            $cita = Citas::reservar([
+                'name_cliente' => $request->name,
+                'email_cliente' => $request->email,
+                'phone_cliente' => $request->phone,
+                'servicio_id' => $servicioId,
+                'fecha_cita' => $request->fecha_cita,
+                'hora_cita' => $request->hora_cita,
+            ]);
         } catch (QueryException $e) {
             return back()
                 ->withInput()
                 ->withErrors(['hora_cita' => 'Ese turno ya fue reservado. Elige otra hora.']);
         }
 
-        if (! $citas) {
+        if (! $cita) {
             return back()
                 ->withInput()
                 ->withErrors(['hora_cita' => 'Ese turno ya fue reservado. Elige otra hora.']);
         }
 
-        try {
-            Mail::to($citas->email_cliente)->send(new CitaConfirmada(
-                $citas->load('servicio'),
-                route('citas.cancelar.enlace', ['token' => $citas->cancelacion]),
-            ));
-        } catch (\Throwable $e) {
-            // No romper la reserva si el correo falla.
-        }
+        $cita->enviarConfirmacion();
 
         return back()->with('succes', 'cita registrada, revisa tu correo');
     }
