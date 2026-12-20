@@ -136,7 +136,7 @@ class ReservaController extends Controller
             'hora_cita' => 'required|date_format:H:i',
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
-            'phone' => ['required', 'string', 'max:20', 'regex:/^[+\\d\\s\\-\\(\\)]{7,20}$/'],
+            'phone' => ['required', 'string', 'max:20', 'regex:/^[+\d\s\-\(\)]{7,20}$/'],
         ]);
 
         try {
