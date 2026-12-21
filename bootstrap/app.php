@@ -11,6 +11,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Detrás de un proxy inverso (HTTPS → HTTP interno) confiar en
+        // X-Forwarded-* para que Laravel sepa que la petición es HTTPS
+        // y genere los enlaces de CSS/JS con https:// (si no, el
+        // navegador bloquea el CSS por contenido mixto).
+        $middleware->trustProxies(at: '*');
         $middleware->alias([
             'barber' => \App\Http\Middleware\EnsureBarber::class,
         ]);
