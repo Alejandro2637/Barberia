@@ -19,6 +19,7 @@
 
                     <form method="POST" action="{{ route('admin.servicios.update') }}" class="mt-4">
                         @csrf
+                        <div class="overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead>
                                 <tr class="text-left text-gray-500 border-b">
@@ -45,6 +46,7 @@
                                 @endforeach
                             </tbody>
                         </table>
+                        </div>
 
                         @if ($errors->any())
                             <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mt-4">
