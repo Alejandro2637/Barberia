@@ -7,8 +7,8 @@
 
     <!-- Hero Section (Portada principal) -->
     <section class="relative bg-gradient-to-r from-gray-900 to-gray-800 text-white">
-        <div class="relative z-20 max-w-7xl px-2 lg:px-2 py-4 md:py-3 flex space-x-2">
-            <div class="text-center md:text-left md:w-2/3 ml-8">
+        <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div class="text-center md:text-left md:w-2/3">
                 <h1 class="text-4xl md:text-6xl font-bold font-serif mb-4">
                     Barbería <span class="text-amber-500">Jonathan</span>
                 </h1>
@@ -24,8 +24,8 @@
                     </a>
                 </div>
             </div>
-            <div>
-                <img src="{{ asset('imagenes/barbero.jpeg') }}" alt="barbero pelando un cliente" class="w-56 h-auto object-center">
+            <div class="flex justify-center md:justify-end">
+                <img src="{{ asset('imagenes/barbero.jpeg') }}" alt="barbero pelando un cliente" class="w-48 sm:w-56 max-w-full h-auto object-center rounded-lg">
             </div>
         </div>
     </section>
@@ -57,7 +57,7 @@
                     </div>
                 </div>
                 <div class="rounded-lg overflow-hidden shadow-xl">
-                    <img src="https://images.unsplash.com/photo-1605497788044-5a32c7078486?ixlib=rb-4.0.3&auto=format&fit=crop&w=687&q=80" alt="Barbería" class="w-64 h-auto object-cover">
+                    <img src="https://images.unsplash.com/photo-1605497788044-5a32c7078486?ixlib=rb-4.0.3&auto=format&fit=crop&w=687&q=80" alt="Barbería" class="w-64 max-w-full h-auto object-cover mx-auto">
                 </div>
             </div>
         </div>
@@ -186,19 +186,19 @@
                             </select>
                         </div>
 
-                        <div class="flex justify-center">
-                            <div class="mr-16">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
                                 <label class="block text-gray-700 font-medium mb-1">Fecha</label>
                                 <input type="date" name="fecha_cita" class="w-full border border-gray-300 rounded-lg px-4 py-1" required>
                             </div>
-                            <div class="ml-10">
+                            <div>
                                 <label class="block text-gray-700 font-medium mb-1">Hora</label>
                                 <input type="time" name="hora_cita" class="w-full border border-gray-300 rounded-lg px-4 py-1" required>
                             </div>
-                            <div class="ml-10 mt-5 content-center">
-                                <input type="checkbox" id="domicilio" name="domicilio" value="1" class="p-2 rounded-lg border-b-slate-900">
-                                <label for="domicilio" class="text-gray-700 font-medium mb-1 inline">Domicilio</label>
-                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" id="domicilio" name="domicilio" value="1" class="p-2 rounded-lg border-b-slate-900">
+                            <label for="domicilio" class="text-gray-700 font-medium">Domicilio</label>
                         </div>
 
                         <!-- Dirección de domicilio (se muestra al marcar el checkbox) -->
