@@ -11,8 +11,8 @@ class SecurityHeaders
     /**
      * Cabeceras de seguridad para todas las respuestas web.
      *
-     * CSP: permite lo que el proyecto ya usa (Tailwind por CDN,
-     * imágenes de Unsplash, iframe de Google Maps, Alpine/Livewire
+     * CSP: permite lo que el proyecto ya usa (CSS/JS compilados por
+     * Vite, imágenes de Unsplash, iframe de Google Maps, Alpine/Livewire
      * con inline) y bloquea el resto. Sin 'unsafe-inline' se romperían
      * las vistas actuales; se mantiene como compromiso documentado.
      * Referrer-Policy no-referrer: la URL con el token de cancelación
@@ -23,8 +23,8 @@ class SecurityHeaders
         $response = $next($request);
 
         $csp = "default-src 'self'; "
-            ."script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; "
-            ."style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; "
+            ."script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
+            ."style-src 'self' 'unsafe-inline'; "
             ."img-src 'self' data: https://images.unsplash.com https://www.google.com https://maps.gstatic.com; "
             ."frame-src https://www.google.com; "
             ."font-src 'self' data:; "

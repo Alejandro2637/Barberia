@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reservar cita</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite('resources/css/app.css')
 </head>
 <body class="bg-gray-100 min-h-screen">
 <div class="max-w-2xl mx-auto py-10 px-4">
@@ -12,7 +12,7 @@
     <p class="text-center text-gray-600 mb-6">Paso <span id="paso-num">1</span> de 3</p>
 
     <!-- Indicador de pasos -->
-    <div class="flex mb-8">
+    <div class="flex mb-8 text-xs sm:text-base">
         <div class="flex-1 text-center font-semibold text-blue-600" id="ind-1">1. Servicio</div>
         <div class="flex-1 text-center text-gray-400" id="ind-2">2. Fecha y hora</div>
         <div class="flex-1 text-center text-gray-400" id="ind-3">3. Confirmación</div>
@@ -46,7 +46,7 @@
                 <p class="text-sm text-red-600 mt-2">Aún no hay servicios registrados.</p>
             @endif
             <div class="mt-6 text-right">
-                <button type="button" onclick="irPaso(2)" class="bg-blue-600 text-white px-6 py-2 rounded-lg">Siguiente</button>
+                <button type="button" onclick="irPaso(2)" class="bg-blue-600 text-white px-4 sm:px-6 py-2 rounded-lg text-sm sm:text-base">Siguiente</button>
             </div>
         </div>
 
@@ -59,12 +59,12 @@
             <p id="msg-disponibilidad" class="text-sm text-gray-600 mt-3"></p>
 
             <label class="block text-gray-700 font-medium mt-4 mb-2">Hora disponible</label>
-            <div id="turnos" class="grid grid-cols-4 gap-2"></div>
+            <div id="turnos" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
             <input type="hidden" name="hora_cita" id="hora_cita" value="{{ old('hora_cita') }}" required>
 
-            <div class="mt-6 flex justify-between">
-                <button type="button" onclick="irPaso(1)" class="bg-gray-300 px-6 py-2 rounded-lg">Atrás</button>
-                <button type="button" onclick="irPaso(3)" class="bg-blue-600 text-white px-6 py-2 rounded-lg">Siguiente</button>
+            <div class="mt-6 flex justify-between gap-2">
+                <button type="button" onclick="irPaso(1)" class="bg-gray-300 px-4 sm:px-6 py-2 rounded-lg text-sm sm:text-base">Atrás</button>
+                <button type="button" onclick="irPaso(3)" class="bg-blue-600 text-white px-4 sm:px-6 py-2 rounded-lg text-sm sm:text-base">Siguiente</button>
             </div>
         </div>
 
@@ -89,9 +89,9 @@
                     <input type="tel" name="phone" value="{{ old('phone') }}" class="w-full border border-gray-300 rounded-lg px-4 py-2" required>
                 </div>
             </div>
-            <div class="mt-6 flex justify-between">
-                <button type="button" onclick="irPaso(2)" class="bg-gray-300 px-6 py-2 rounded-lg">Atrás</button>
-                <button type="submit" class="bg-green-600 text-white px-6 py-2 rounded-lg">Confirmar reserva</button>
+            <div class="mt-6 flex justify-between gap-2">
+                <button type="button" onclick="irPaso(2)" class="bg-gray-300 px-4 sm:px-6 py-2 rounded-lg text-sm sm:text-base">Atrás</button>
+                <button type="submit" class="bg-green-600 text-white px-4 sm:px-6 py-2 rounded-lg text-sm sm:text-base">Confirmar reserva</button>
             </div>
         </div>
     </form>

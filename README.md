@@ -1,59 +1,88 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Barbería
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplicación web en Laravel 12 para gestionar las citas de una barbería con un solo barbero.
 
-## About Laravel
+## Funciones
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Portada con servicios, horario semanal, dirección y formulario de solicitud de cita.
+- Wizard de reserva en 3 pasos: servicio → fecha y hora → datos del cliente.
+- Disponibilidad por fecha (`/disponibilidad?fecha=YYYY-MM-DD`): turnos libres, horario del día, vacaciones y horas ya ocupadas.
+- Cancelación y reprogramación por enlace personal con token único. La cancelación real se hace por POST con CSRF.
+- Panel del barbero: citas del día y próximas, completar o cancelar citas.
+- Administración del horario semanal, días bloqueados (vacaciones), precios y duración de servicios, y dirección del negocio.
+- Correo de confirmación con enlaces para cancelar y reprogramar.
+- Anti-doble-reserva: transacción con `lockForUpdate` y restricción única `(fecha_cita, hora_cita, slot_activo)`.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Requisitos
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.2 o superior con las extensiones habituales de Laravel (`pdo_sqlite` o `pdo_mysql`, `mbstring`, `xml`, `curl`, `zip`).
+- Composer.
+- Node.js y npm.
+- SQLite (por defecto) o MySQL/MariaDB.
 
-## Learning Laravel
+## Instalación
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+```bash
+git clone https://github.com/Alejandro2637/Barberia.git
+cd Barberia
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+composer install
+cp .env.example .env
+php artisan key:generate
 
-## Laravel Sponsors
+# Opción A: SQLite (lo que trae .env.example)
+touch database/database.sqlite
+php artisan migrate --seed
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+# Opción B: MySQL
+# Edita .env: DB_CONNECTION=mysql, DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD
+# Luego: php artisan migrate --seed
 
-### Premium Partners
+npm install
+npm run build   # o `npm run dev` durante el desarrollo
+php artisan serve
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+La aplicación queda en `http://localhost:8000`.
 
-## Contributing
+## Configuración
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- `.env`: copia de `.env.example`. No subas `.env` al repositorio.
+- Correo: en producción configura un SMTP real (`MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`). Con `MAIL_MAILER=log`, los enlaces con token van a `storage/logs/laravel.log` y no llegan al cliente.
+- `APP_DEBUG=false` en producción. Los fallos al enviar el correo de confirmación no rompen la cita y quedan registrados en el log.
+- Rol de barbero: el registro crea usuarios con rol cliente. El rol `barber` se asigna manualmente en la columna `role` de la tabla `users`. Las rutas de `/dashboard` y `/admin` exigen `auth`, `verified` y el middleware `barber`.
 
-## Code of Conduct
+## Rutas principales
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/` | Portada con servicios, horarios y formulario de cita |
+| POST | `/index/store` | Crea una cita desde la portada |
+| GET | `/reservar` | Wizard de reserva |
+| POST | `/reservar` | Crea una cita desde el wizard |
+| GET | `/disponibilidad?fecha=YYYY-MM-DD` | Turnos disponibles para una fecha |
+| GET | `/cancelar-cita/{token}` | Muestra la confirmación de cancelación |
+| POST | `/cancelar-cita/{token}` | Cancela la cita |
+| GET | `/reprogramar-cita/{token}` | Formulario de reprogramación |
+| POST | `/reprogramar-cita/{token}` | Aplica la nueva fecha y hora |
+| GET | `/dashboard` | Panel del día (solo barbero) |
+| GET/POST | `/admin/horarios`, `/admin/servicios`, `/admin/datos`, `/admin/vacaciones` | Administración (solo barbero) |
+| POST | `/citas/{cita}/completar`, `/citas/{cita}/cancelar` | Acciones del barbero sobre una cita |
 
-## Security Vulnerabilities
+## Pruebas
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+php artisan test
+```
 
-## License
+## Estructura útil
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- `app/Http/Controllers/ReservaController.php`: disponibilidad, reserva desde el wizard, cancelación y reprogramación por enlace.
+- `app/Http/Controllers/SolicitudController.php`: reserva desde la portada y acciones del barbero sobre citas.
+- `app/Models/Citas.php`: modelo de cita; crea la cita con control de hueco (`reservar`) y envía la confirmación (`enviarConfirmacion`).
+- `app/Http/Requests/CitaRequest.php`: validación del formulario de la portada.
+- `routes/web.php`: rutas públicas y grupos `auth`, `verified` y `barber`.
+
+## Licencia
+
+MIT.

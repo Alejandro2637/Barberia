@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cancelar cita</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite('resources/css/app.css')
 </head>
 <body class="bg-gray-100 min-h-screen flex items-center justify-center">
 <div class="bg-white rounded-lg shadow p-8 max-w-lg w-full mx-4 text-center">
@@ -16,9 +16,9 @@
         <p><strong>Hora:</strong> {{ \Carbon\Carbon::parse($cita->hora_cita)->format('H:i') }}</p>
     </div>
     <p class="text-sm text-gray-600 mb-6">Esta acción no se puede deshacer. Si solo quieres cambiar la fecha, usa el enlace de reprogramar.</p>
-    <form method="POST" action="{{ route('citas.cancelar.enlace.confirmar', ['token' => $token]) }}">
+    <form method="POST" action="{{ route('citas.cancelar.enlace.confirmar', ['token' => $token]) }}" class="flex flex-col sm:flex-row justify-center items-center gap-3">
         @csrf
-        <button type="submit" class="bg-red-600 text-white px-6 py-2 rounded-lg mr-2">Sí, cancelar la cita</button>
+        <button type="submit" class="bg-red-600 text-white px-6 py-2 rounded-lg">Sí, cancelar la cita</button>
         <a href="{{ url('/') }}" class="bg-gray-200 text-gray-800 px-6 py-2 rounded-lg inline-block">Volver</a>
     </form>
 </div>

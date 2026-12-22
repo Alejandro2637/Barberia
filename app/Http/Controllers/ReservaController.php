@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoCitas;
-use App\Mail\CitaConfirmada;
 use App\Models\Citas;
 use App\Models\horario_barberias;
 use App\Models\Servicio;
@@ -12,7 +11,6 @@ use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class ReservaController extends Controller
@@ -43,6 +41,17 @@ class ReservaController extends Controller
 
         $fecha = $request->input('fecha');
         $carbon = Carbon::parse($fecha)->startOfDay();
+
+        // 0. No devolver turnos de fechas anteriores al día actual:
+        // ya pasaron y no se pueden reservar.
+        if ($carbon->isBefore(today())) {
+            return response()->json([
+                'fecha' => $fecha,
+                'abierto' => false,
+                'motivo' => 'Fecha no válida',
+                'turnos' => [],
+            ]);
+        }
 
         // 1. Vacaciones: día cerrado. No se devuelve la razón
         // interna del barbero, solo un motivo genérico.
@@ -114,24 +123,10 @@ class ReservaController extends Controller
     }
 
     /**
-     * Enlaces personales de gestión de una cita (cancelación y reprogramación).
-     */
-    private function enlacesCita(Citas $cita): array
-    {
-        return [
-            'enlaceCancelacion' => route('citas.cancelar.enlace', ['token' => $cita->cancelacion]),
-            'enlaceReprogramar' => route('citas.reprogramar.enlace', ['token' => $cita->cancelacion]),
-        ];
-    }
-
-    /**
      * Guarda la cita creada desde el wizard.
-     *
-     * Anti-doble-reserva: check + create dentro de una transacción
-     * con lockForUpdate sobre el hueco, y la unique
-     * (fecha, hora, slot_activo) como segunda barrera. Si dos
-     * peticiones llegan a la vez, una gana y la otra recibe el
-     * error de turno ocupado (no dos citas en el mismo hueco).
+     * La creación con control de hueco y el correo viven en Citas
+     * (Citas::reservar y Citas::enviarConfirmacion), compartidos
+     * con SolicitudController para no duplicar lógica.
      */
     public function store(Request $request)
     {
@@ -145,32 +140,14 @@ class ReservaController extends Controller
         ]);
 
         try {
-            $cita = DB::transaction(function () use ($data) {
-                $ocupado = Citas::whereFechaCita($data['fecha_cita'])
-                    ->whereHoraCita($data['hora_cita'])
-                    ->where('estado', '!=', EstadoCitas::Cancelado->value)
-                    ->lockForUpdate()
-                    ->exists();
-
-                if ($ocupado) {
-                    return null;
-                }
-
-                // 'cancelacion' no está en $fillable a propósito:
-                // se asigna directo, nunca desde el request.
-                $cita = new Citas([
-                    'name_cliente' => $data['name'],
-                    'email_cliente' => $data['email'],
-                    'phone_cliente' => $data['phone'],
-                    'servicio_id' => $data['servicio_id'],
-                    'fecha_cita' => $data['fecha_cita'],
-                    'hora_cita' => $data['hora_cita'],
-                ]);
-                $cita->cancelacion = Str::random(64);
-                $cita->save();
-
-                return $cita;
-            });
+            $cita = Citas::reservar([
+                'name_cliente' => $data['name'],
+                'email_cliente' => $data['email'],
+                'phone_cliente' => $data['phone'],
+                'servicio_id' => $data['servicio_id'],
+                'fecha_cita' => $data['fecha_cita'],
+                'hora_cita' => $data['hora_cita'],
+            ]);
         } catch (QueryException $e) {
             // La unique (fecha, hora, slot_activo) saltó: otro
             // ganó la carrera por el mismo hueco.
@@ -185,21 +162,11 @@ class ReservaController extends Controller
                 ->withErrors(['hora_cita' => 'Ese turno ya fue reservado. Elige otra hora.']);
         }
 
-        $enlaces = $this->enlacesCita($cita);
-
-        try {
-            Mail::to($cita->email_cliente)->send(new CitaConfirmada(
-                $cita->load('servicio'),
-                $enlaces['enlaceCancelacion'],
-                $enlaces['enlaceReprogramar'],
-            ));
-        } catch (\Throwable $e) {
-            // No romper la reserva si el correo falla; la confirmación en pantalla sigue valiendo.
-        }
+        $cita->enviarConfirmacion();
 
         return view('reserva-confirmada', [
             'cita' => $cita->load('servicio'),
-        ] + $enlaces);
+        ] + $cita->enlacesGestion());
     }
 
     /**
@@ -246,7 +213,20 @@ class ReservaController extends Controller
     private function puedeCancelar(Citas $cita): bool
     {
         return $cita->estado === EstadoCitas::Confirmado
-            && ! Carbon::parse($cita->fecha_cita)->isBefore(today());
+            && $this->citaEnFuturo($cita);
+    }
+
+    /**
+     * Fecha y hora de inicio de la cita comparadas con el momento actual.
+     * Una cita de hoy cuya hora ya pasó no está en el futuro.
+     */
+    private function citaEnFuturo(Citas $cita): bool
+    {
+        $inicio = Carbon::parse(
+            Carbon::parse($cita->fecha_cita)->toDateString().' '.$cita->hora_cita
+        );
+
+        return $inicio->isFuture();
     }
 
     /**
@@ -290,8 +270,8 @@ class ReservaController extends Controller
         try {
             $ok = DB::transaction(function () use ($data, $cita) {
                 // La propia cita no bloquea su turno actual.
-                $ocupado = Citas::whereFechaCita($data['fecha_cita'])
-                    ->whereHoraCita($data['hora_cita'])
+                $ocupado = Citas::whereDate('fecha_cita', $data['fecha_cita'])
+                    ->where('hora_cita', $data['hora_cita'])
                     ->where('estado', '!=', EstadoCitas::Cancelado->value)
                     ->where('id', '!=', $cita->id)
                     ->lockForUpdate()
@@ -326,17 +306,9 @@ class ReservaController extends Controller
                 ->withErrors(['hora_cita' => 'Ese turno ya fue reservado. Elige otra hora.']);
         }
 
-        $enlaces = $this->enlacesCita($cita->fresh());
+        $enlaces = $cita->fresh()->enlacesGestion();
 
-        try {
-            Mail::to($cita->email_cliente)->send(new CitaConfirmada(
-                $cita->load('servicio'),
-                $enlaces['enlaceCancelacion'],
-                $enlaces['enlaceReprogramar'],
-            ));
-        } catch (\Throwable $e) {
-            // No romper la reprogramación si el correo falla; la pantalla confirma el cambio.
-        }
+        $cita->enviarConfirmacion();
 
         return view('reserva-reprogramada', [
             'cita' => $cita->load('servicio'),
@@ -345,11 +317,11 @@ class ReservaController extends Controller
     }
 
     /**
-     * Solo una cita confirmada y futura se puede reprogramar.
+     * Solo una cita confirmada y futura (fecha y hora) se puede reprogramar.
      */
     private function puedeReprogramar(Citas $cita): bool
     {
         return $cita->estado === EstadoCitas::Confirmado
-            && ! Carbon::parse($cita->fecha_cita)->isBefore(today());
+            && $this->citaEnFuturo($cita);
     }
 }

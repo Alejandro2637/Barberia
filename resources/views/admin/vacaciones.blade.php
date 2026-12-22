@@ -51,6 +51,7 @@
                     @if ($vacaciones->isEmpty())
                         <p class="text-gray-500">No hay fechas bloqueadas.</p>
                     @else
+                        <div class="overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead>
                                 <tr class="text-left text-gray-500 border-b">
@@ -76,6 +77,7 @@
                                 @endforeach
                             </tbody>
                         </table>
+                        </div>
                     @endif
                 </div>
             </div>
